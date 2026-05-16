@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="DSP">
+<meta name="theme-color" content="#0a0e1a">
+<title>Dynamic Strength</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;margin:0;padding:0}
+body{background:#0a0e1a;color:#f5f6f8;font-family:-apple-system,BlinkMacSystemFont,'Helvetica Neue',sans-serif;-webkit-font-smoothing:antialiased;min-height:100vh;padding-bottom:40px}
+.header{position:sticky;top:0;z-index:50;background:rgba(10,14,26,.95);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid #232a3d;padding:14px 18px;display:flex;align-items:center;justify-content:space-between}
+.logo{font-size:17px;font-weight:900;letter-spacing:.04em}
+.logo .accent{color:#ff6b1a}
+.badge{background:#ff6b1a;color:#000;padding:4px 10px;border-radius:20px;font-weight:800;font-size:11px}
+.screen{display:none;padding:16px;max-width:600px;margin:0 auto}
+.screen.active{display:block}
+.hero{background:linear-gradient(135deg,#1a2033,#0d1220);border:1px solid #232a3d;border-radius:16px;padding:20px;margin-bottom:18px;position:relative;overflow:hidden}
+.hero::before{content:'';position:absolute;right:-40px;top:-40px;width:140px;height:140px;background:radial-gradient(circle,#ff6b1a,transparent 70%);opacity:.18}
+.hero-label{font-size:10px;color:#ffb84d;letter-spacing:.15em;margin-bottom:8px;font-weight:700}
+.hero-title{font-size:28px;line-height:1.05;margin-bottom:6px;font-weight:900}
+.hero-sub{color:#8993a8;font-size:13px}
+.week-dots{display:flex;gap:4px;margin-top:14px}
+.week-dot{flex:1;height:4px;background:#232a3d;border-radius:2px}
+.week-dot.done{background:#ff6b1a}
+.week-dot.current{background:#ffb84d}
+.section-title{font-size:18px;font-weight:900;margin:20px 0 10px;display:flex;justify-content:space-between;align-items:center}
+.section-title .sub{font-size:11px;color:#8993a8;font-weight:400}
+.card{background:#131826;border:1px solid #232a3d;border-radius:14px;padding:16px;margin-bottom:10px;display:flex;align-items:center;gap:14px;cursor:pointer}
+.card:active{transform:scale(.98);border-color:#ff6b1a}
+.card-num{font-size:26px;color:#ff6b1a;font-weight:900;min-width:36px}
+.card-info{flex:1}
+.card-name{font-weight:700;font-size:15px;margin-bottom:3px}
+.card-meta{font-size:11px;color:#8993a8;letter-spacing:.05em}
+.card-arrow{color:#5a6378;font-size:22px}
+.back-btn{background:none;border:1px solid #232a3d;color:#f5f6f8;padding:8px 14px;border-radius:20px;font-size:12px;cursor:pointer;margin-bottom:14px;display:inline-block;font-family:inherit}
+.workout-title{font-size:24px;font-weight:900;margin-bottom:4px}
+.workout-focus{color:#8993a8;font-size:12px;font-style:italic;margin-bottom:14px}
+.week-selector{display:flex;gap:4px;margin-bottom:16px;padding:4px;background:#131826;border-radius:10px;border:1px solid #232a3d}
+.week-btn{flex:1;background:none;border:none;color:#8993a8;padding:10px 0;border-radius:7px;font-size:11px;font-weight:700;cursor:pointer;font-family:inherit}
+.week-btn.active{background:#ff6b1a;color:#000}
+.exercise{background:#131826;border:1px solid #232a3d;border-radius:12px;margin-bottom:8px;overflow:hidden}
+.exercise.done{border-color:#4ade80}
+.ex-head{padding:12px 14px;display:flex;align-items:center;gap:10px;cursor:pointer}
+.block-tag{font-size:10px;font-weight:800;background:#1a2033;color:#ffb84d;padding:4px 8px;border-radius:5px;min-width:32px;text-align:center}
+.ex-info{flex:1;min-width:0}
+.ex-name{font-weight:700;font-size:14px;line-height:1.25}
+.ex-meta{font-size:11px;color:#8993a8;margin-top:2px}
+.ex-check{width:28px;height:28px;border:2px solid #232a3d;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:14px}
+.exercise.done .ex-check{background:#4ade80;border-color:#4ade80;color:#000}
+.exercise.done .ex-check::after{content:'✓'}
+.ex-body{display:none;padding:0 14px 14px;border-top:1px solid #232a3d;padding-top:12px}
+.exercise.open .ex-body{display:block}
+.notes{background:#1a2033;padding:10px 12px;border-radius:8px;font-size:12px;color:#b0b8c8;line-height:1.5;margin-bottom:12px;border-left:3px solid #ff6b1a}
+.set-header,.set-row{display:grid;grid-template-columns:30px 1fr 1fr 40px;gap:6px;align-items:center}
+.set-header{font-size:9px;color:#5a6378;letter-spacing:.1em;text-align:center;margin-bottom:5px;font-weight:700}
+.set-row{margin-bottom:6px}
+.set-num{font-size:11px;color:#8993a8;text-align:center;background:#1a2033;padding:9px 0;border-radius:7px;font-weight:700}
+.set-input{background:#1a2033;border:1px solid #232a3d;color:#f5f6f8;padding:9px 6px;border-radius:7px;font-size:13px;font-weight:700;text-align:center;width:100%;-webkit-appearance:none;appearance:none;font-family:inherit}
+.set-input:focus{outline:none;border-color:#ff6b1a}
+.set-done{width:100%;height:34px;background:#1a2033;border:1px solid #232a3d;border-radius:7px;color:#5a6378;font-size:16px;font-weight:900;cursor:pointer;font-family:inherit}
+.set-done.done{background:#4ade80;border-color:#4ade80;color:#000}
+.nav-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.nav-btn{background:#131826;border:1px solid #232a3d;color:#f5f6f8;padding:12px;border-radius:10px;font-size:12px;font-weight:700;cursor:pointer;letter-spacing:.05em;font-family:inherit}
+.nav-btn.accent{border-color:#ff6b1a;color:#ff6b1a}
+.mob-flow{background:#131826;border:1px solid #232a3d;border-radius:14px;padding:16px;margin-bottom:10px}
+.mob-day{font-size:18px;font-weight:900;margin-bottom:3px}
+.mob-focus{font-size:10px;color:#ffb84d;letter-spacing:.1em;margin-bottom:12px;font-weight:700}
+.mob-ex{display:grid;grid-template-columns:32px 1fr auto;gap:10px;padding:9px 0;border-top:1px solid #232a3d;align-items:center}
+.mob-ex:first-of-type{border-top:none}
+.mob-tag{font-size:10px;color:#8993a8;background:#1a2033;padding:3px 5px;border-radius:4px;text-align:center;font-weight:700}
+.mob-name{font-size:13px;font-weight:600}
+.mob-reps{font-size:11px;color:#8993a8}
+.cue-card{background:#131826;border:1px solid #232a3d;border-radius:14px;padding:16px;margin-bottom:10px}
+.cue-name{font-size:18px;font-weight:900;color:#ffb84d;margin-bottom:6px}
+.cue-setup{font-size:12px;color:#8993a8;font-style:italic;margin-bottom:10px}
+.cue-item{display:flex;gap:10px;padding:7px 0;font-size:13px;line-height:1.4;border-top:1px solid #232a3d}
+.cue-item:first-of-type{border-top:none}
+.cue-num{color:#ff6b1a;font-weight:800;min-width:18px}
+</style>
+</head>
+<body>
+<div class="header">
+<div class="logo">DYNAMIC <span class="accent">/ STRENGTH /</span></div>
+<div class="badge" id="wkBadge">WK 1</div>
+</div>
+<div class="screen active" id="s-home">
+<div class="hero">
+<div class="hero-label">6-WEEK PROGRAM</div>
+<div class="hero-title">FULL BODY<br>MOBILITY<br>+ STRENGTH</div>
+<div class="hero-sub">Tap a day to log your workout. Your data saves on this device.</div>
+<div class="week-dots" id="dots"></div>
+</div>
+<div class="section-title">This Week <span class="sub" id="wkLabel">Week 1 / 6</span></div>
+<div class="card" onclick="openDay(1)"><div class="card-num">01</div><div class="card-info"><div class="card-name">Posterior &amp; Pull</div><div class="card-meta">TRAP BAR DL &middot; PULL VOLUME</div></div><div class="card-arrow">&rsaquo;</div></div>
+<div class="card" onclick="openDay(2)"><div class="card-num">02</div><div class="card-info"><div class="card-name">Push &amp; Power</div><div class="card-meta">BENCH PRESS &middot; PLYO</div></div><div class="card-arrow">&rsaquo;</div></div>
+<div class="card" onclick="openDay(3)"><div class="card-num">03</div><div class="card-info"><div class="card-name">Squat &amp; Core</div><div class="card-meta">BACK SQUAT &middot; CARRY</div></div><div class="card-arrow">&rsaquo;</div></div>
+<div class="nav-row"><button class="nav-btn" onclick="show('mob')">MOBILITY</button><button class="nav-btn" onclick="show('cues')">CUES</button></div>
+<div class="nav-row"><button class="nav-btn accent" onclick="changeWk(-1)">&larr; PREV WEEK</button><button class="nav-btn accent" onclick="changeWk(1)">NEXT WEEK &rarr;</button></div>
+</div>
+<div class="screen" id="s-workout">
+<button class="back-btn" onclick="show('home')">&lsaquo; Back</button>
+<div class="workout-title" id="wTitle"></div>
+<div class="workout-focus" id="wFocus"></div>
+<div class="week-selector" id="wkSel"></div>
+<div id="exList"></div>
+</div>
+<div class="screen" id="s-mob">
+<button class="back-btn" onclick="show('home')">&lsaquo; Back</button>
+<div class="workout-title">MOBILITY</div>
+<div class="workout-focus">Off-day recovery flows. Move slow, breathe deep.</div>
+<div id="mobList"></div>
+</div>
+<div class="screen" id="s-cues">
+<button class="back-btn" onclick="show('home')">&lsaquo; Back</button>
+<div class="workout-title">COACHING CUES</div>
+<div class="workout-focus">Key technique reminders for the main lifts.</div>
+<div id="cuesList"></div>
+</div>
+<script>
+var PROG = {
+1:{title:"DAY 1 \u00B7 POSTERIOR & PULL",focus:"Heavy hinge + pull volume",exercises:[
+{block:"A1",name:"Shin Box Rotation",sets:2,reps:"8/side",notes:"Hip mobility primer. Move slow, no force.",main:false},
+{block:"A2",name:"Facing Wall Hip Circle Rotations",sets:2,reps:"6/side",notes:"Forehead to wall, drive knee in a circle.",main:false},
+{block:"B",name:"Kneeling Cable Sweeping Rotation",sets:2,reps:"8/side",notes:"Light load. Rotate from t-spine.",main:false},
+{block:"C",name:"Kettlebell Swing",sets:3,reps:"8",notes:"Explosive hip snap. Rest 60s.",main:false},
+{block:"D",name:"Trap Bar Deadlift",sets:3,reps:"6",notes:"MAIN LIFT. Rest 2-3 min. Push floor away.",main:true},
+{block:"E1",name:"Cable Vertical Pull Down",sets:3,reps:"10",notes:"Full ROM, pause at chest.",main:false},
+{block:"E2",name:"Facing Wall Hip Airplane",sets:3,reps:"6/side",notes:"Hands on wall, hinge & rotate hip.",main:false},
+{block:"F",name:"Supported Single Arm Row",sets:3,reps:"8/side",notes:"Chest supported. Clean scap mechanics.",main:false},
+{block:"G1",name:"Lat Sweep",sets:3,reps:"8/side",notes:"Drive elbow down/back.",main:false},
+{block:"G2",name:"Grip Plate Walk",sets:3,reps:"20 steps",notes:"Pinch plates. Grip finisher.",main:false}
+]},
+2:{title:"DAY 2 \u00B7 PUSH & POWER",focus:"Reactive power + horizontal press",exercises:[
+{block:"A1",name:"Off Set Cat Camel",sets:2,reps:"6/side",notes:"Asymmetric load. Spine articulation.",main:false},
+{block:"A2",name:"Push-up to Pike",sets:2,reps:"8",notes:"Push-up, walk to pike.",main:false},
+{block:"B1",name:"Extensive Pogos",sets:2,reps:"30",notes:"Stiff ankles. Fast contact.",main:false},
+{block:"B2",name:"Medicine Ball Slams",sets:2,reps:"8",notes:"Max intent.",main:false},
+{block:"C",name:"Banded Chest Primer",sets:2,reps:"10",notes:"Light band. Wake up pec/serratus.",main:false},
+{block:"D",name:"Barbell Bench Press",sets:3,reps:"8",notes:"MAIN LIFT. RPE 7. Controlled eccentric.",main:true},
+{block:"E",name:"Dumbbell Split Squat",sets:3,reps:"8/leg",notes:"Vertical torso. Rest 60-90s.",main:false},
+{block:"F",name:"Landmine Rotations",sets:3,reps:"8/side",notes:"Rotate from hips.",main:false},
+{block:"G1",name:"Banded March + Goblet Squat",sets:3,reps:"12",notes:"Marching keeps core engaged.",main:false},
+{block:"G2",name:"Tricep on Wall",sets:3,reps:"12",notes:"BW tricep extension.",main:false}
+]},
+3:{title:"DAY 3 \u00B7 SQUAT & CORE",focus:"Bilateral squat + carry/stability",exercises:[
+{block:"A1",name:"Shin Box Rotation",sets:2,reps:"8/side",notes:"Hip mobility primer.",main:false},
+{block:"A2",name:"Glute Mobilization",sets:2,reps:"8/side",notes:"Open hips before squat.",main:false},
+{block:"A3",name:"Figure 4 Flow",sets:2,reps:"8/side",notes:"External rotation hip flow.",main:false},
+{block:"B1",name:"Banded Hip Flexion ISO",sets:2,reps:"2 x 10s",notes:"Activates hip flexors.",main:false},
+{block:"B2",name:"Hamstring Bridge with Pullover",sets:2,reps:"8",notes:"Posterior chain + core.",main:false},
+{block:"C",name:"Back Squat",sets:3,reps:"8",notes:"MAIN LIFT. RPE 7-8. Brace, depth, drive.",main:true},
+{block:"D1",name:"Dumbbell RDL",sets:3,reps:"8",notes:"Hinge focus. Push hips back.",main:false},
+{block:"D2",name:"TRX Row",sets:3,reps:"12",notes:"Drive elbows back.",main:false},
+{block:"E1",name:"Landmine Rotations",sets:3,reps:"8/side",notes:"Anti-rotation through trunk.",main:false},
+{block:"E2",name:"Stationary Suitcase Carry",sets:3,reps:"20-30s/side",notes:"Heavy DB. Resist lateral flexion.",main:false}
+]}
+};
+var MOB = [
+{day:"TUESDAY",focus:"HIP & SHOULDER RESET",exercises:[
+{block:"A1",name:"Shin Box Rotation",reps:"2 x 8/side"},
+{block:"A2",name:"IR Seated Hip Swivels",reps:"2 x 6/side"},
+{block:"B1",name:"Shoulder Hovers",reps:"2 x 8"},
+{block:"B2",name:"Rotated Shin Box ISO",reps:"2 x 2 @ 5s"},
+{block:"C1",name:"Bench Y's, T's, A's",reps:"2 x 4 each"},
+{block:"C2",name:"Powell Raise",reps:"2 x 6/side"}
+]},
+{day:"THURSDAY",focus:"CORE & ANTERIOR HIP",exercises:[
+{block:"A1",name:"Plank",reps:"2 x 5 breaths"},
+{block:"A2",name:"Deadbug Banded Upper",reps:"2 x 8"},
+{block:"B1",name:"Copenhagen from Bench",reps:"2 x 2 @ 10s"},
+{block:"B2",name:"KB Hip Flexor Lift",reps:"2 x 6/side"},
+{block:"C1",name:"Deep ROM Push-Ups",reps:"2 x 8"},
+{block:"C2",name:"Tempo Goblet Squat",reps:"2 x 8"}
+]},
+{day:"FRIDAY",focus:"FULL MOBILITY FLOW",exercises:[
+{block:"A",name:"Full Mobility Flow",reps:"1 x 10 min"},
+{block:"B1",name:"Shin Box Rotation",reps:"2 x 6/side"},
+{block:"B2",name:"Adductor Rock to Hip Walk Out",reps:"2 x 8"},
+{block:"C1",name:"Cat Camel",reps:"2 x 6"},
+{block:"C2",name:"Kneeling T-Spine Rotation",reps:"2 x 8/side"},
+{block:"D1",name:"Roll Down Middle Reach",reps:"2 x 8"},
+{block:"D2",name:"Loaded Straddle",reps:"2 x 8"},
+{block:"E1",name:"Shin Box Reach and Row",reps:"3 x 8/side"},
+{block:"E2",name:"Deadbug Banded Upper",reps:"3 x 8"}
+]}
+];
+var CUES = [
+{name:"Trap Bar Deadlift",setup:"Stand in center of trap bar. Feet hip-width.",cues:["Hips back, chest proud","Lats packed - squeeze armpits","Push the floor away","Hips and shoulders rise together","Lock out hips and knees at the top"]},
+{name:"Barbell Bench Press",setup:"Eyes under bar. Shoulder blades pinched.",cues:["Bar over base of chest","Elbows tuck to about 45 degrees","Touch sternum with control","Drive bar back and up","Heels driving into the floor"]},
+{name:"Back Squat",setup:"Bar on upper traps. Feet shoulder-width.",cues:["Brace 360 degree core","Knees track over toes","Sit between your hips","Hips at or below knee crease","Whole foot drives the floor"]},
+{name:"Kettlebell Swing",setup:"KB 12 inches in front.",cues:["Hinge, not squat","Hike like a football snap","Snap hips forward HARD","Arms are ropes, not levers","KB floats to chest height"]},
+{name:"Shin Box Rotation",setup:"One leg 90 degrees front, one 90 degrees side.",cues:["Stack shoulders over hips","Sit tall","Knees stay grounded","Move from the hip socket","Slow and controlled"]},
+{name:"Suitcase Carry",setup:"Heavy DB in one hand at side.",cues:["Stand tall - DO NOT lean","Squeeze opposite oblique","Free arm relaxed","Walk slow, eyes forward","Switch sides each set"]},
+{name:"Hip Airplane",setup:"Stand on one leg, hands on wall.",cues:["Hinge at hip, trail leg up","Standing knee soft","Rotate trail leg open/closed","Move from hip socket","Squeeze standing-leg glute"]}
+];
+
+var state = { currentWeek:1, viewingWeek:1, currentDay:1, workouts:{} };
+
+function loadState() {
+  try {
+    var saved = localStorage.getItem('dsp_state');
+    if (saved) {
+      var parsed = JSON.parse(saved);
+      state = Object.assign(state, parsed);
+    }
+  } catch(e) {}
+}
+function saveState() {
+  try { localStorage.setItem('dsp_state', JSON.stringify(state)); } catch(e) {}
+}
+
+function show(name) {
+  var screens = document.querySelectorAll('.screen');
+  for (var i=0; i<screens.length; i++) screens[i].classList.remove('active');
+  document.getElementById('s-' + name).classList.add('active');
+  window.scrollTo(0, 0);
+  if (name === 'mob') renderMob();
+  if (name === 'cues') renderCues();
+  if (name === 'home') renderHome();
+}
+function openDay(day) {
+  state.currentDay = day;
+  state.viewingWeek = state.currentWeek;
+  show('workout');
+  renderWorkout();
+}
+function getW(week, day) {
+  var k = 'w' + week + '_d' + day;
+  if (!state.workouts[k]) state.workouts[k] = {};
+  return state.workouts[k];
+}
+function renderHome() {
+  document.getElementById('wkBadge').textContent = 'WK ' + state.currentWeek;
+  document.getElementById('wkLabel').textContent = 'Week ' + state.currentWeek + ' / 6';
+  var dots = document.getElementById('dots');
+  dots.innerHTML = '';
+  for (var w=1; w<=6; w++) {
+    var d = document.createElement('div');
+    d.className = 'week-dot' + (w < state.currentWeek ? ' done' : w === state.currentWeek ? ' current' : '');
+    dots.appendChild(d);
+  }
+}
+function renderWorkout() {
+  var p = PROG[state.currentDay];
+  document.getElementById('wTitle').textContent = p.title;
+  document.getElementById('wFocus').textContent = p.focus + ' \u00B7 Week ' + state.viewingWeek;
+  var sel = document.getElementById('wkSel');
+  sel.innerHTML = '';
+  for (var w=1; w<=6; w++) {
+    (function(week){
+      var b = document.createElement('button');
+      b.className = 'week-btn' + (week === state.viewingWeek ? ' active' : '');
+      b.textContent = 'W' + week;
+      b.onclick = function() { state.viewingWeek = week; renderWorkout(); };
+      sel.appendChild(b);
+    })(w);
+  }
+  var ws = getW(state.viewingWeek, state.currentDay);
+  var list = document.getElementById('exList');
+  list.innerHTML = '';
+  for (var idx=0; idx<p.exercises.length; idx++) {
+    var ex = p.exercises[idx];
+    var es = ws['ex' + idx] || { sets: [] };
+    ws['ex' + idx] = es;
+    if (!es.sets) es.sets = [];
+    var allDone = es.sets.length === ex.sets && es.sets.every(function(s){ return s && s.done; });
+    var div = document.createElement('div');
+    div.className = 'exercise' + (allDone ? ' done' : '');
+    div.dataset.idx = idx;
+    var setsHtml = '<div class="set-header"><div>#</div><div>WEIGHT</div><div>REPS</div><div>&#10003;</div></div>';
+    for (var i=0; i<ex.sets; i++) {
+      var s = es.sets[i] || { weight:'', reps:'', done:false };
+      setsHtml += '<div class="set-row">' +
+        '<div class="set-num">' + (i+1) + '</div>' +
+        '<input type="text" inputmode="decimal" class="set-input" placeholder="-" value="' + (s.weight||'') + '" data-ex="' + idx + '" data-set="' + i + '" data-field="weight">' +
+        '<input type="text" inputmode="decimal" class="set-input" placeholder="-" value="' + (s.reps||'') + '" data-ex="' + idx + '" data-set="' + i + '" data-field="reps">' +
+        '<button class="set-done' + (s.done?' done':'') + '" data-ex="' + idx + '" data-set="' + i + '">&#10003;</button>' +
+        '</div>';
+    }
+    div.innerHTML =
+      '<div class="ex-head" data-toggle="' + idx + '">' +
+        '<div class="block-tag">' + ex.block + '</div>' +
+        '<div class="ex-info">' +
+          '<div class="ex-name">' + ex.name + '</div>' +
+          '<div class="ex-meta">' + ex.sets + ' \u00D7 ' + ex.reps + (ex.main ? ' \u00B7 MAIN LIFT' : '') + '</div>' +
+        '</div>' +
+        '<div class="ex-check"></div>' +
+      '</div>' +
+      '<div class="ex-body">' +
+        '<div class="notes">' + ex.notes + '</div>' +
+        setsHtml +
+      '</div>';
+    list.appendChild(div);
+  }
+  var toggles = list.querySelectorAll('[data-toggle]');
+  for (var t=0; t<toggles.length; t++) {
+    toggles[t].addEventListener('click', function(e) {
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'BUTTON') return;
+      this.closest('.exercise').classList.toggle('open');
+    });
+  }
+  var inputs = list.querySelectorAll('.set-input');
+  for (var ii=0; ii<inputs.length; ii++) {
+    inputs[ii].addEventListener('change', function(e) {
+      var ex = +e.target.dataset.ex, s = +e.target.dataset.set, f = e.target.dataset.field;
+      var w = getW(state.viewingWeek, state.currentDay);
+      if (!w['ex'+ex].sets[s]) w['ex'+ex].sets[s] = {weight:'',reps:'',done:false};
+      w['ex'+ex].sets[s][f] = e.target.value;
+      saveState();
+    });
+    inputs[ii].addEventListener('click', function(e){ e.stopPropagation(); });
+  }
+  var dones = list.querySelectorAll('.set-done');
+  for (var dd=0; dd<dones.length; dd++) {
+    dones[dd].addEventListener('click', function(e) {
+      e.stopPropagation();
+      var ex = +e.target.dataset.ex, s = +e.target.dataset.set;
+      var w = getW(state.viewingWeek, state.currentDay);
+      if (!w['ex'+ex].sets[s]) w['ex'+ex].sets[s] = {weight:'',reps:'',done:false};
+      w['ex'+ex].sets[s].done = !w['ex'+ex].sets[s].done;
+      saveState();
+      var wasOpen = e.target.closest('.exercise').classList.contains('open');
+      renderWorkout();
+      if (wasOpen) document.querySelector('.exercise[data-idx="' + ex + '"]').classList.add('open');
+    });
+  }
+}
+function renderMob() {
+  var html = '';
+  for (var i=0; i<MOB.length; i++) {
+    var f = MOB[i];
+    html += '<div class="mob-flow">' +
+      '<div class="mob-day">' + f.day + '</div>' +
+      '<div class="mob-focus">' + f.focus + '</div>';
+    for (var j=0; j<f.exercises.length; j++) {
+      var e = f.exercises[j];
+      html += '<div class="mob-ex">' +
+        '<div class="mob-tag">' + e.block + '</div>' +
+        '<div class="mob-name">' + e.name + '</div>' +
+        '<div class="mob-reps">' + e.reps + '</div>' +
+      '</div>';
+    }
+    html += '</div>';
+  }
+  document.getElementById('mobList').innerHTML = html;
+}
+function renderCues() {
+  var html = '';
+  for (var i=0; i<CUES.length; i++) {
+    var c = CUES[i];
+    html += '<div class="cue-card">' +
+      '<div class="cue-name">' + c.name + '</div>' +
+      '<div class="cue-setup">' + c.setup + '</div>';
+    for (var j=0; j<c.cues.length; j++) {
+      html += '<div class="cue-item">' +
+        '<span class="cue-num">' + (j+1) + '.</span>' +
+        '<span>' + c.cues[j] + '</span>' +
+      '</div>';
+    }
+    html += '</div>';
+  }
+  document.getElementById('cuesList').innerHTML = html;
+}
+function changeWk(d) {
+  var n = state.currentWeek + d;
+  if (n < 1 || n > 6) return;
+  state.currentWeek = n;
+  state.viewingWeek = n;
+  saveState();
+  renderHome();
+}
+
+loadState();
+renderHome();
+</script>
+</body>
+</html>
